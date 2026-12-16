@@ -50,6 +50,67 @@ void main() {
     );
   });
 
+  test('Shifter gateways are reached over TLS, local stand-ins are not', () {
+    bool tls(String host) => GatewayEndpoint(host: host, port: 443, username: 'u', password: 'p').tls;
+    expect(tls('p.shifter.io'), isTrue);
+    expect(tls('fra.p.shifter.io'), isTrue);
+    expect(tls('isp.shifter.io'), isTrue);
+    expect(tls('127.0.0.1'), isFalse);
+    expect(tls('notshifter.io'), isFalse);
+  });
+
+  test('over TLS, the login and the hostname are not sent in clear text', () async {
+    // A throwaway certificate, made for this run only.
+    final dir = await Directory.systemTemp.createTemp('shifter_tls');
+    addTearDown(() => dir.delete(recursive: true));
+    final made = await Process.run('openssl', [
+      'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', //
+      '-keyout', '${dir.path}/key.pem', '-out', '${dir.path}/cert.pem',
+      '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost',
+    ]);
+    expect(made.exitCode, 0, reason: '${made.stderr}');
+
+    final server = SecurityContext()
+      ..useCertificateChain('${dir.path}/cert.pem')
+      ..usePrivateKey('${dir.path}/key.pem');
+    final gateway = await SecureServerSocket.bind('localhost', 0, server);
+    addTearDown(gateway.close);
+    final heads = <String>[];
+    gateway.listen((s) {
+      final got = StringBuffer();
+      var open = false;
+      s.listen((d) {
+        if (open) return s.add(d); // echo inside the tunnel
+        got.write(latin1.decode(d));
+        if (!got.toString().contains('\r\n\r\n')) return;
+        open = true;
+        heads.add(got.toString());
+        s.write('HTTP/1.1 200 Connection Established\r\n\r\n');
+      }, onError: (_) {}, onDone: s.destroy);
+    });
+
+    final proxy = LocalProxy(gatewayTrust: SecurityContext()..setTrustedCertificates('${dir.path}/cert.pem'));
+    final port = await proxy.start();
+    addTearDown(proxy.stop);
+    proxy.setEndpoint(GatewayEndpoint(host: 'localhost', port: gateway.port, username: 'u', password: 'p', tls: true));
+
+    final client = await Socket.connect('127.0.0.1', port);
+    addTearDown(client.destroy);
+    final out = StringBuffer();
+    final echoed = Completer<void>();
+    client.listen((d) {
+      out.write(latin1.decode(d));
+      if (out.toString().endsWith('ping') && !echoed.isCompleted) echoed.complete();
+    });
+    client.write('CONNECT example.test:443 HTTP/1.1\r\nHost: example.test:443\r\n\r\n');
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    client.write('ping');
+    await echoed.future.timeout(const Duration(seconds: 5));
+
+    expect(out.toString(), startsWith('HTTP/1.1 200 Connection Established'));
+    expect(heads.single, startsWith('CONNECT example.test:443 HTTP/1.1'));
+  });
+
   // The same tests run against the Dart proxy (desktop, Android) and, on a
   // Mac, the Swift proxy inside the iOS packet tunnel.
   for (final swift in [false, if (Platform.isMacOS) true]) {

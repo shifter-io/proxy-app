@@ -15,8 +15,15 @@ class GatewayEndpoint {
     required this.password,
     this.bypassList = const [],
     this.sid,
-  });
+    bool? tls,
+  }) : _tls = tls;
+  final bool? _tls;
   final String host;
+
+  /// Whether the connection to the gateway is encrypted. On for Shifter's
+  /// hosts, so the login and the requested hostname never cross the network
+  /// in clear text; off for local stand-in gateways (tests, benchmarks).
+  bool get tls => _tls ?? host.endsWith('.shifter.io');
   final int port;
 
   /// Full gateway username, targeting included.
@@ -56,7 +63,11 @@ final _established = ascii.encode('HTTP/1.1 200 Connection Established\r\n\r\n')
 /// holds at most one chunk per direction, whatever the speed difference
 /// between the app and the site. Idle, it costs no CPU (no timers).
 class LocalProxy {
-  LocalProxy({this.onRejected});
+  LocalProxy({this.onRejected, this.gatewayTrust});
+
+  /// Extra trusted certificates for the gateway connection (tests); null
+  /// uses the system's.
+  final SecurityContext? gatewayTrust;
 
   /// Called when the gateway answers 407: the login was refused.
   void Function()? onRejected;
@@ -137,7 +148,7 @@ class LocalProxy {
         return t.join(req.rest);
       }
       _viaGateway.add(t);
-      final up = await t.connect(endpoint.host, endpoint.port);
+      final up = await t.connect(endpoint.host, endpoint.port, tls: endpoint.tls, trust: gatewayTrust);
       if (up == null) return t.reply(502, 'Shifter gateway unreachable');
       up.send(ascii.encode(
         'CONNECT $target HTTP/1.1\r\nHost: $target\r\nProxy-Authorization: ${endpoint._auth}\r\nProxy-Connection: Keep-Alive\r\n\r\n',
@@ -174,7 +185,7 @@ class LocalProxy {
       return t.join(req.rest);
     }
     _viaGateway.add(t);
-    final up = await t.connect(endpoint.host, endpoint.port);
+    final up = await t.connect(endpoint.host, endpoint.port, tls: endpoint.tls, trust: gatewayTrust);
     if (up == null) return t.reply(502, 'Shifter gateway unreachable');
     up.send(ascii.encode(
       '$method $target $version\r\n${kept.join('\r\n')}\r\nProxy-Authorization: ${endpoint._auth}\r\nConnection: close\r\n\r\n',
@@ -223,9 +234,20 @@ class _Tunnel {
   void Function()? onClosed;
   bool _closed = false;
 
-  Future<_Peer?> connect(String host, int port) async {
+  Future<_Peer?> connect(String host, int port, {bool tls = false, SecurityContext? trust}) async {
     try {
-      final s = await RawSocket.connect(host, port, timeout: _connectTimeout);
+      final RawSocket s;
+      if (tls) {
+        // The timeout covers the handshake too; a socket that arrives late
+        // is closed. The certificate is checked against [host].
+        final pending = RawSecureSocket.connect(host, port, context: trust);
+        s = await pending.timeout(_connectTimeout, onTimeout: () {
+          pending.then((late) => late.close(), onError: (_) {});
+          throw TimeoutException('TLS connect');
+        });
+      } else {
+        s = await RawSocket.connect(host, port, timeout: _connectTimeout);
+      }
       if (_closed) {
         s.close();
         return null;
