@@ -38,6 +38,19 @@ begin
   Result := InstallationError = '';
 end;
 
+// Exit codes come from user-install.ps1.
+function FailureReason(const Code: Integer): String;
+begin
+  case Code of
+    11: Result := 'Setup is running with administrator rights. Open it with a normal double-click. If User Account Control is turned off, turn it on, restart and try again, or use a standard Windows account.';
+    12: Result := 'Shifter is still running. Quit it from the notification area, then run Setup again.';
+    13: Result := 'The app package could not be installed. Security software may have blocked it. Check its log, then run Setup again.';
+    14: Result := 'The app files are missing after installation. Security software may have removed them. Check its quarantine, then run Setup again.';
+  else
+    Result := 'Windows PowerShell could not complete the installation. Security software or a system policy may be blocking it.';
+  end;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ExitCode: Integer;
@@ -45,8 +58,10 @@ var
 begin
   if CurStep <> ssPostInstall then Exit;
   Params := ExpandConstant('-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{tmp}\user-install.ps1" -Setup "{tmp}\Shifter-Velopack-Setup.exe"');
-  if not Exec(PowerShell(), Params, '', SW_HIDE, ewWaitUntilTerminated, ExitCode) or (ExitCode <> 0) then
-    InstallationError := 'Shifter could not install the per-user app. Run Setup from a normal Windows desktop and quit any running Shifter app first.';
+  if not Exec(PowerShell(), Params, '', SW_HIDE, ewWaitUntilTerminated, ExitCode) then
+    InstallationError := 'Setup could not start Windows PowerShell. Security software or a system policy may be blocking it. (error ' + IntToStr(ExitCode) + ')'
+  else if ExitCode <> 0 then
+    InstallationError := FailureReason(ExitCode) + ' (code ' + IntToStr(ExitCode) + ')';
   if InstallationError <> '' then Log(InstallationError);
 end;
 
