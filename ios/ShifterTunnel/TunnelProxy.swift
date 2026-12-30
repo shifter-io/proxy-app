@@ -235,7 +235,9 @@ final class ProxySession {
         viaGateway = true
         lines.append("Proxy-Authorization: \(proxy.authorization)")
         let request = "\(method) \(target) \(version)\r\n" + lines.map { $0 + "\r\n" }.joined() + "\r\n"
-        open(host: login.host, port: login.port) { [weak self] up in
+        // TLS to Shifter's gateways, so the login and the requested hostname
+        // never cross the network in clear text. Off for local stand-ins.
+        open(host: login.host, port: login.port, tls: login.host.hasSuffix(".shifter.io")) { [weak self] up in
             guard let self else { return }
             up.send(content: Data(request.utf8) + rest, completion: .contentProcessed { _ in })
             self.pipe(from: self.client, to: up)
@@ -257,9 +259,10 @@ final class ProxySession {
         }
     }
 
-    private func open(host: String, port: Int, ready: @escaping (NWConnection) -> Void) {
+    /// With `tls`, the certificate is checked against `host`.
+    private func open(host: String, port: Int, tls: Bool = false, ready: @escaping (NWConnection) -> Void) {
         guard let nwPort = NWEndpoint.Port(rawValue: UInt16(clamping: port)) else { return reply("400 Bad Request") }
-        let params = NWParameters.tcp
+        let params = tls ? NWParameters(tls: NWProtocolTLS.Options(), tcp: NWProtocolTCP.Options()) : NWParameters.tcp
         params.preferNoProxies = true
         let up = NWConnection(host: NWEndpoint.Host(host), port: nwPort, using: params)
         upstream = up
