@@ -412,6 +412,7 @@
   "Thailand": "Thailand",
   "That doesn't look like a Shifter API key. Copy it again from your dashboard.": "Das sieht nicht wie ein Shifter-API-Schlüssel aus. Kopieren Sie ihn erneut aus Ihrem Dashboard.",
   "The Shifter gateway did not respond. Check your plan has traffic left.": "Das Shifter-Gateway hat nicht geantwortet. Prüfen Sie, ob Ihr Tarif noch Datenvolumen übrig hat.",
+  "The Shifter gateway did not respond. Check your internet connection or try another network.": "Das Shifter-Gateway hat nicht geantwortet. Prüfen Sie Ihre Internetverbindung oder versuchen Sie ein anderes Netzwerk.",
   "The active proxy is unavailable. Retry after disconnecting.": "Der aktive Proxy ist nicht verfügbar. Versuchen Sie es erneut, nachdem Sie die Verbindung getrennt haben.",
   "The connection changed. Please retry the update.": "Die Verbindung hat sich geändert. Bitte versuchen Sie das Update erneut.",
   "The connection didn't start. Try again.": "Die Verbindung wurde nicht gestartet. Versuchen Sie es erneut.",

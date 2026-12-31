@@ -456,7 +456,10 @@ class AppController extends ChangeNotifier {
               ? _rejectedMessage()
               : target is ResidentialTarget && target.country != null
                   ? tr('No IP is available for this location right now. Try a wider area.')
-                  : tr('The Shifter gateway did not respond. Check your plan has traffic left.'));
+                  // ISP plans have unlimited traffic: point at the network instead.
+                  : target is IspTarget
+                      ? tr('The Shifter gateway did not respond. Check your internet connection or try another network.')
+                      : tr('The Shifter gateway did not respond. Check your plan has traffic left.'));
         }
         connection = ProxyConnection.connected(membershipId, target, DateTime.now(), exit.ip, exitCountry: exit.country);
         _notify();

@@ -412,6 +412,7 @@
   "Thailand": "태국",
   "That doesn't look like a Shifter API key. Copy it again from your dashboard.": "Shifter API 키가 아닌 것 같습니다. 대시보드에서 다시 복사해 주세요.",
   "The Shifter gateway did not respond. Check your plan has traffic left.": "Shifter 게이트웨이가 응답하지 않았습니다. 플랜에 트래픽이 남아 있는지 확인하세요.",
+  "The Shifter gateway did not respond. Check your internet connection or try another network.": "Shifter 게이트웨이가 응답하지 않았습니다. 인터넷 연결을 확인하거나 다른 네트워크를 사용해 보세요.",
   "The active proxy is unavailable. Retry after disconnecting.": "사용 중인 프록시를 사용할 수 없습니다. 연결 해제 후 다시 시도하세요.",
   "The connection changed. Please retry the update.": "연결이 변경되었습니다. 업데이트를 다시 시도하세요.",
   "The connection didn't start. Try again.": "연결이 시작되지 않았습니다. 다시 시도해 주세요.",
