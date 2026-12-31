@@ -412,6 +412,7 @@
   "Thailand": "泰国",
   "That doesn't look like a Shifter API key. Copy it again from your dashboard.": "这看起来不是 Shifter API 密钥。请从您的控制面板重新复制。",
   "The Shifter gateway did not respond. Check your plan has traffic left.": "Shifter 网关无响应。请检查您的套餐是否还有剩余流量。",
+  "The Shifter gateway did not respond. Check your internet connection or try another network.": "Shifter 网关无响应。请检查您的网络连接，或换一个网络再试。",
   "The active proxy is unavailable. Retry after disconnecting.": "当前代理不可用。断开连接后重试。",
   "The connection changed. Please retry the update.": "连接已变更,请重试更新。",
   "The connection didn't start. Try again.": "连接未能启动。请重试。",

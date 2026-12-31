@@ -412,6 +412,7 @@
   "Thailand": "タイ",
   "That doesn't look like a Shifter API key. Copy it again from your dashboard.": "ShifterのAPIキーとして認識できません。ダッシュボードからもう一度コピーしてください。",
   "The Shifter gateway did not respond. Check your plan has traffic left.": "Shifter のゲートウェイが応答しませんでした。プランにトラフィックが残っているか確認してください。",
+  "The Shifter gateway did not respond. Check your internet connection or try another network.": "Shifter のゲートウェイが応答しませんでした。インターネット接続を確認するか、別のネットワークをお試しください。",
   "The active proxy is unavailable. Retry after disconnecting.": "使用中のプロキシが利用できません。切断後に再試行してください。",
   "The connection changed. Please retry the update.": "接続が変更されました。更新を再試行してください。",
   "The connection didn't start. Try again.": "接続を開始できませんでした。もう一度お試しください。",
