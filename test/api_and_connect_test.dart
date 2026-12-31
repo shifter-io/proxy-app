@@ -303,7 +303,8 @@ void main() {
     });
 
     test('Connect retries a restore that failed at launch', () async {
-      final os = _FakeSystemProxy()..failingDisables = 1;
+      // Fails at launch and again when the plan is picked (that disconnects).
+      final os = _FakeSystemProxy()..failingDisables = 2;
       final routed = AppController(
         api: HttpShifterApi(baseUrl: shifter.apiUrl, store: store),
         store: store,
