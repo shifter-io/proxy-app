@@ -301,6 +301,22 @@ void main() {
       await until(() => routed.connection.status == ConnectionStatus.disconnected && !os.enabled, 'disconnected');
       expect((routed.engine as LocalProxyEngine).port, isNull, reason: 'local proxy stopped');
     });
+
+    test('Connect retries a restore that failed at launch', () async {
+      final os = _FakeSystemProxy()..failingDisables = 1;
+      final routed = AppController(
+        api: HttpShifterApi(baseUrl: shifter.apiUrl, store: store),
+        store: store,
+        engine: LocalProxyEngine(store, system: os, checkUrl: 'http://ip-check.test/json'),
+      );
+      addTearDown(routed.dispose);
+      await until(() => routed.phase == AuthPhase.signedIn && routed.usableMemberships.any((m) => m.id == 'pqqD'), 'boot and plans');
+      expect(routed.connection.status, ConnectionStatus.error);
+      await routed.selectMembership('pqqD');
+      await routed.setTarget('pqqD', const ResidentialTarget(country: GeoCountry('de', 'Germany')));
+      await routed.connect();
+      expect(routed.connection.status, ConnectionStatus.connected, reason: routed.connection.message);
+    });
   });
 
   test('Android proxy exclusion list keeps only host names and wildcards', () {
@@ -313,6 +329,7 @@ void main() {
 class _FakeSystemProxy extends SystemProxy {
   final _stopped = StreamController<String?>.broadcast();
   bool enabled = false;
+  int failingDisables = 0;
 
   void stop(String reason) {
     enabled = false;
@@ -324,5 +341,11 @@ class _FakeSystemProxy extends SystemProxy {
   @override
   Future<void> enable(String host, int port, List<String> bypass) async => enabled = true;
   @override
-  Future<void> disable() async => enabled = false;
+  Future<void> disable() async {
+    if (failingDisables > 0) {
+      failingDisables--;
+      throw SystemProxyException('Could not confirm restored proxy settings.');
+    }
+    enabled = false;
+  }
 }
