@@ -131,7 +131,15 @@ class MacSystemProxy extends SystemProxy {
     final backup = await store.readProxyBackup();
     final saved = (backup?['services'] as Map?)?.cast<String, dynamic>();
     if (saved == null) return;
+    // A service removed since the backup (USB tethering, a VPN adapter) has
+    // nothing to restore, and must not block the others. Disabled services
+    // are still listed, with a leading asterisk.
+    final existing = (await _run(_ns, ['-listallnetworkservices']))
+        .split('\n')
+        .map((l) => l.startsWith('*') ? l.substring(1).trim() : l.trim())
+        .toSet();
     for (final MapEntry(key: s, value: v as Map) in saved.entries) {
+      if (!existing.contains(s)) continue;
       {
         for (final (kind, set, state) in [
           ('web', '-setwebproxy', '-setwebproxystate'),

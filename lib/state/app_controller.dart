@@ -319,7 +319,7 @@ class AppController extends ChangeNotifier {
 
   /// False on devices that can't route other apps yet (phones, tablets).
   bool get canConnect =>
-      engine.supported && !_updateRequired && !_updatePreparing && !_recoveryFailed;
+      engine.supported && !_updateRequired && !_updatePreparing;
 
   void setUpdateRequired(bool required) {
     if (_updateRequired == required) return;
@@ -441,6 +441,12 @@ class AppController extends ChangeNotifier {
     return _serial(() async {
       if (gen != _generation) return;
       try {
+        // An earlier restore of the OS proxy failed: try it again first, so
+        // Connect is never a button that does nothing.
+        if (_recoveryFailed) {
+          await engine.clear();
+          _recoveryFailed = false;
+        }
         final credentials = await api.credentials(membershipId);
         if (gen != _generation) return;
         final previousSid = _endpoint?.sid;
